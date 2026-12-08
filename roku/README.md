@@ -6,8 +6,8 @@ Official Mediastream **SceneGraph** SDK for Roku: VOD, live, episodes, and audio
 
 | Field | Value |
 |--------|--------|
-| **Semantic version** | **9.14.202610080** |
-| **Package build** | `202610080` (from SDK `manifest`) |
+| **Semantic version** | **9.15.202612080** |
+| **Package build** | `202612080` (from SDK `manifest`) |
 | **Component library ID** | `MediastreamRokuPlayerSDK` |
 | **Core node** | `MediaStreamPlayer` (inside the loaded package) |
 
@@ -59,10 +59,10 @@ Download the **`.pkg`** from CDN and host it locally in your project (for exampl
 https://player.cdn.mdstrm.com/roku_sdk/MediaStreamPlayer.pkg
 ```
 
-**Pinned to 9.14.202610080:**
+**Pinned to 9.15.202612080:**
 
 ```text
-https://player.cdn.mdstrm.com/roku_sdk/9.14.202610080/MediaStreamPlayer.pkg
+https://player.cdn.mdstrm.com/roku_sdk/9.15.202612080/MediaStreamPlayer.pkg
 ```
 
 Typical layout: create `source/packageFile/` at the channel root and place `MediaStreamPlayer.pkg` there.
@@ -146,6 +146,12 @@ The **`MediastreamPlayerConfig`** shape is documented in detail in the SDK repos
 - **`dualRenderSupported` (boolean):** Declares whether the device can sustain two simultaneous video pipelines. **Leave it unset** — the default is correct on every Roku device. Roku exposes a single video decoder and a single `Video` node, so two pipelines are not representable on the platform; the SDK reports `dual_render=0` on both the content configuration request and the playback URL. Mediastream's streaming service reads that signal to decide between server-guided ad insertion (SGAI) and classic Google DAI, so Roku sessions resolve to Google DAI. Set it explicitly only to force the reported value, which is primarily useful in QA.
 
 > **Fixed in 9.12.202609160.** `startAt` was accepted but not applied on ad-supported VOD, so playback started from the beginning: on the **client-side ad tag** route (`adUrl`, Roku Ads Framework) from 9.6.202608040 through 9.11.202609110, and on the **Google DAI VOD** route in every build that supported it — the stream request always sent `bookmarkTime: 0`. If your channel implements continue-watching over an ad-supported VOD catalog, it did not work on those builds; VOD without ads was never affected. Live with DVR also now honors `startAt`.
+
+> **Changed in 9.15.202612080.** Live starts faster: the SDK starts each live on the bitrate variant this device last played comfortably for that live, instead of letting the player ramp up from the lowest variant. If playback stalls for more than 3 seconds during that start, the SDK reloads the live without the fixed starting variant and adaptive bitrate takes over. The first start of a live on a device behaves as before. There is no configuration change.
+
+> **Fixed in 9.15.202612080.** With Limit Ad Tracking on, the SDK no longer sends its per-device uid as the Google DAI `ppid`; a PPID set by your app is still sent. On live, when the DAI cooldown after a failed stream request ends while the same live is still playing, the SDK now retries DAI once instead of staying on the stream without ads until the viewer reopens it.
+
+> **Changed in 9.14.202612040.** After a failed Google DAI stream request, the SDK skips DAI for that stream for 60 seconds (120 seconds when Google answers 429, too many requests) and plays it without ads, so repeated opens do not keep hitting a stream that is refusing requests. The DAI `ppid` is sent only through `adTagParameters`, and when your app does not set one, the SDK uses a uid that persists on the device.
 
 > **Fixed in 9.14.202610080.** In an up-next chain, every following episode started at the `startAt` set for the first content; an episode shorter than that value ended as soon as it loaded and the chain stopped. Each episode now starts at 0 unless the custom flow passes its own `startAt` (seconds) to `updateNextEpisode()`. The SDK also always sends `ms_device=roku` on the ad map it gets from the Mediastream media API, so ad tags resolve to the Roku platform regardless of the request User-Agent; an `adUrl` set by your app is sent unchanged.
 
